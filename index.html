@@ -1,1 +1,313 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Calculateur Métabolisme de Base</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: #f7f7f5;
+    color: #1a1a1a;
+    min-height: 100vh;
+    padding: 2rem 1rem;
+  }
+  .container { max-width: 520px; margin: 0 auto; }
+  h1 {
+    font-size: 22px;
+    font-weight: 600;
+    margin-bottom: 4px;
+    color: #1a1a1a;
+  }
+  .subtitle {
+    font-size: 14px;
+    color: #888;
+    margin-bottom: 1.5rem;
+  }
+  .card {
+    background: #fff;
+    border: 1px solid #e8e8e4;
+    border-radius: 12px;
+    padding: 1.25rem;
+    margin-bottom: 1rem;
+  }
+  .section-label {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    color: #aaa;
+    margin-bottom: 12px;
+  }
+  .field { margin-bottom: 12px; }
+  .field label {
+    display: block;
+    font-size: 13px;
+    color: #555;
+    margin-bottom: 5px;
+  }
+  .field input, .field select {
+    width: 100%;
+    padding: 9px 12px;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    font-size: 14px;
+    color: #1a1a1a;
+    background: #fff;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  .field input:focus, .field select:focus { border-color: #888; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .gender-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+  .gender-btn {
+    padding: 10px;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    background: #fff;
+    color: #555;
+    font-size: 14px;
+    cursor: pointer;
+    transition: all 0.15s;
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+  }
+  .gender-btn.active {
+    background: #eef3ff;
+    border-color: #7b9cff;
+    color: #3355cc;
+    font-weight: 500;
+  }
+  .gender-btn:hover:not(.active) { background: #f5f5f3; }
+  .obj-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 4px; }
+  .obj-btn {
+    padding: 9px 4px;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    background: #fff;
+    color: #555;
+    font-size: 12px;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.15s;
+  }
+  .obj-btn.active {
+    background: #eef9f3;
+    border-color: #5dba85;
+    color: #1e7a4a;
+    font-weight: 500;
+  }
+  .obj-btn:hover:not(.active) { background: #f5f5f3; }
+  .calc-btn {
+    width: 100%;
+    padding: 12px;
+    border-radius: 10px;
+    border: none;
+    background: #1a1a1a;
+    color: #fff;
+    font-size: 15px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: opacity 0.15s;
+    margin-bottom: 1rem;
+  }
+  .calc-btn:hover { opacity: 0.85; }
+  .calc-btn:active { transform: scale(0.98); }
+  .results { display: none; }
+  .result-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+  .metric {
+    background: #f7f7f5;
+    border-radius: 10px;
+    padding: 1rem;
+  }
+  .metric-label { font-size: 12px; color: #888; margin-bottom: 4px; }
+  .metric-value { font-size: 22px; font-weight: 600; color: #1a1a1a; }
+  .metric-sub { font-size: 11px; color: #aaa; margin-top: 2px; }
+  .bar-section { margin-top: 12px; }
+  .bar-row { margin-bottom: 8px; }
+  .bar-top { display: flex; justify-content: space-between; font-size: 12px; color: #888; margin-bottom: 3px; }
+  .bar-track {
+    height: 6px;
+    background: #ebebeb;
+    border-radius: 99px;
+    overflow: hidden;
+  }
+  .bar-fill { height: 100%; border-radius: 99px; transition: width 0.5s ease; }
+  .note {
+    font-size: 12px;
+    color: #aaa;
+    text-align: center;
+    margin-top: 1rem;
+    line-height: 1.5;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>🧮 Calculateur métabolisme</h1>
+  <p class="subtitle">Équation Harris-Benedict révisée (Roza & Shizgal, 1984)</p>
 
+  <div class="card">
+    <p class="section-label">Profil</p>
+
+    <p style="font-size:13px; color:#555; margin-bottom:5px;">Sexe</p>
+    <div class="gender-row">
+      <button class="gender-btn active" id="btn-f" onclick="setGender('F')">♀ Femme</button>
+      <button class="gender-btn" id="btn-m" onclick="setGender('M')">♂ Homme</button>
+    </div>
+
+    <div class="row">
+      <div class="field">
+        <label for="age">Âge (ans)</label>
+        <input type="number" id="age" min="15" max="100" placeholder="30" />
+      </div>
+      <div class="field">
+        <label for="poids">Poids (kg)</label>
+        <input type="number" id="poids" min="30" max="250" placeholder="70" step="0.1" />
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="taille">Taille (cm)</label>
+      <input type="number" id="taille" min="100" max="230" placeholder="170" />
+    </div>
+  </div>
+
+  <div class="card">
+    <p class="section-label">Activité & objectif</p>
+
+    <div class="field">
+      <label for="activite">Niveau d'activité</label>
+      <select id="activite">
+        <option value="1.2">Sédentaire (pas ou peu d'exercice)</option>
+        <option value="1.375">Légèrement actif (1–3 fois / semaine)</option>
+        <option value="1.55" selected>Modérément actif (3–5 fois / semaine)</option>
+        <option value="1.725">Très actif (6–7 fois / semaine)</option>
+        <option value="1.9">Intensément actif (sport + métier physique)</option>
+      </select>
+    </div>
+
+    <p style="font-size:13px; color:#555; margin-bottom:6px;">Objectif</p>
+    <div class="obj-grid">
+      <button class="obj-btn" id="obj-perte" onclick="setObj('perte')">Perdre du poids</button>
+      <button class="obj-btn active" id="obj-maintien" onclick="setObj('maintien')">Maintenir</button>
+      <button class="obj-btn" id="obj-prise" onclick="setObj('prise')">Prendre du poids</button>
+    </div>
+  </div>
+
+  <button class="calc-btn" onclick="calculer()">Calculer mon métabolisme</button>
+
+  <div class="results card" id="results">
+    <p class="section-label">Résultats</p>
+
+    <div class="result-grid">
+      <div class="metric">
+        <div class="metric-label">Métabolisme de base</div>
+        <div class="metric-value" id="res-mb">—</div>
+        <div class="metric-sub">kcal/jour au repos</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Dépense journalière</div>
+        <div class="metric-value" id="res-dej">—</div>
+        <div class="metric-sub">kcal/jour total</div>
+      </div>
+    </div>
+
+    <div class="result-grid">
+      <div class="metric">
+        <div class="metric-label">Objectif calorique</div>
+        <div class="metric-value" id="res-obj">—</div>
+        <div class="metric-sub" id="res-obj-label">kcal/jour</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Ajustement</div>
+        <div class="metric-value" id="res-ajust">—</div>
+        <div class="metric-sub">vs dépense journalière</div>
+      </div>
+    </div>
+
+    <div class="bar-section">
+      <div class="bar-row">
+        <div class="bar-top"><span>Métabolisme de base</span><span id="lbl-mb"></span></div>
+        <div class="bar-track"><div class="bar-fill" id="bar-mb" style="background:#7b9cff;width:0%"></div></div>
+      </div>
+      <div class="bar-row">
+        <div class="bar-top"><span>Dépense journalière</span><span id="lbl-dej"></span></div>
+        <div class="bar-track"><div class="bar-fill" id="bar-dej" style="background:#5dba85;width:0%"></div></div>
+      </div>
+      <div class="bar-row">
+        <div class="bar-top"><span>Objectif calorique</span><span id="lbl-obj"></span></div>
+        <div class="bar-track"><div class="bar-fill" id="bar-obj" style="background:#f0814a;width:0%"></div></div>
+      </div>
+    </div>
+
+    <p class="note">Ces valeurs sont des estimations basées sur des formules scientifiques.<br>Pour un suivi personnalisé, contacte ton coach.</p>
+  </div>
+</div>
+
+<script>
+  let gender = 'F';
+  let objectif = 'maintien';
+
+  function setGender(g) {
+    gender = g;
+    document.getElementById('btn-f').classList.toggle('active', g === 'F');
+    document.getElementById('btn-m').classList.toggle('active', g === 'M');
+  }
+
+  function setObj(o) {
+    objectif = o;
+    ['perte','maintien','prise'].forEach(x => document.getElementById('obj-'+x).classList.remove('active'));
+    document.getElementById('obj-'+o).classList.add('active');
+  }
+
+  function calculer() {
+    const age = parseFloat(document.getElementById('age').value);
+    const poids = parseFloat(document.getElementById('poids').value);
+    const taille = parseFloat(document.getElementById('taille').value);
+
+    if (!age || !poids || !taille) {
+      alert('Merci de remplir tous les champs (âge, poids, taille).');
+      return;
+    }
+
+    let mb;
+    if (gender === 'F') {
+      mb = 447.593 + (9.247 * poids) + (3.098 * taille) - (4.33 * age);
+    } else {
+      mb = 88.362 + (13.397 * poids) + (4.799 * taille) - (5.677 * age);
+    }
+
+    const nap = parseFloat(document.getElementById('activite').value);
+    const dej = mb * nap;
+
+    let obj, ajust, objLabel;
+    if (objectif === 'perte') { obj = dej - 500; ajust = -500; objLabel = '− 500 kcal/jour'; }
+    else if (objectif === 'prise') { obj = dej + 300; ajust = +300; objLabel = '+ 300 kcal/jour'; }
+    else { obj = dej; ajust = 0; objLabel = 'Maintien du poids'; }
+
+    const mbR = Math.round(mb);
+    const dejR = Math.round(dej);
+    const objR = Math.round(obj);
+
+    document.getElementById('res-mb').textContent = mbR + ' kcal';
+    document.getElementById('res-dej').textContent = dejR + ' kcal';
+    document.getElementById('res-obj').textContent = objR + ' kcal';
+    document.getElementById('res-ajust').textContent = (ajust === 0 ? '0' : (ajust > 0 ? '+' + ajust : ajust)) + ' kcal';
+    document.getElementById('res-obj-label').textContent = objLabel;
+
+    document.getElementById('lbl-mb').textContent = mbR + ' kcal';
+    document.getElementById('lbl-dej').textContent = dejR + ' kcal';
+    document.getElementById('lbl-obj').textContent = objR + ' kcal';
+
+    const max = Math.max(mbR, dejR, objR) * 1.05;
+    document.getElementById('bar-mb').style.width = Math.round(mbR / max * 100) + '%';
+    document.getElementById('bar-dej').style.width = Math.round(dejR / max * 100) + '%';
+    document.getElementById('bar-obj').style.width = Math.round(objR / max * 100) + '%';
+
+    document.getElementById('results').style.display = 'block';
+    document.getElementById('results').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+</script>
+</body>
+</html>
